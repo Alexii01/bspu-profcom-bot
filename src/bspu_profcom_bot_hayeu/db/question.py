@@ -2,7 +2,7 @@ import dataclasses
 from collections.abc import Callable, Coroutine, Iterable
 from datetime import datetime
 from functools import partial
-from typing import Any, Self
+from typing import TYPE_CHECKING, Any, Self
 from uuid import UUID, uuid4
 
 import aiosqlite
@@ -218,6 +218,26 @@ class Question(DbModel):
                 )
                 await conn.commit()
         new_self = dataclasses.replace(self, department_id=dept)
+        return new_self
+
+    async def answer(self: Self, answered_by: int, answered_date: datetime):
+        new_self = dataclasses.replace(self, answered_by=answered_by, answered_date=answered_date)
+
+        if TYPE_CHECKING:
+            assert new_self.answered_date is not None
+
+        if self.in_db:
+            async with aiosqlite.connect(db) as conn:
+                await conn.execute(
+                    f"UPDATE {constants.QuestionsTable} SET"
+                    "answered_by=:answered_by answered_date=:answered_date",
+                    {
+                        "answered_by": self.answered_by,
+                        "answered_date": new_self.answered_date.isoformat(),
+                    },
+                )
+                await conn.commit()
+
         return new_self
 
     async def delete(self: Self) -> Question:

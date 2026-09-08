@@ -66,6 +66,7 @@ async def send_formatted_answer(question: Question, answer: str, context: BspuCo
     if TYPE_CHECKING:
         assert context.chat_data is not None
         assert context.chat_data.user is not None
+        assert context.chat_data.user.user_id is not None
 
     # If admin answers their own question (for testing), this guarantees that
     # the multi-message answer menu will not get intertwined with the question answer
@@ -73,18 +74,21 @@ async def send_formatted_answer(question: Question, answer: str, context: BspuCo
         await messaging.mini_delete_all_messages(context.chat_data)
 
     msg_text = context.bot_data.texts["answer_text"]
+    now = date_and_time.now()
     params = {
         "public_name": context.chat_data.user.public_name,
         "department_name": messaging_helpers.assert_not_none(
             await Department.pull(question.department_id)
         ).name,
-        "answered_date": date_and_time.format_date(question.answered_date or date_and_time.now()),
+        "answered_date": date_and_time.format_date(now),
         "message": answer,
     }
 
     await messaging.send_stray(
         context.bot, question.user_id, msg_text(**params), msg_text.parse_mode
     )
+
+    await question.answer(context.chat_data.user.user_id, now)
 
 
 async def answer_question(question: Question, answer: str, update: Update, context: BspuContext):
