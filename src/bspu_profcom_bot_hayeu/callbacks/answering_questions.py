@@ -1,4 +1,3 @@
-from datetime import datetime
 from functools import partial
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -13,7 +12,7 @@ from bspu_profcom_bot_hayeu.callbacks import admin_menu, common
 from bspu_profcom_bot_hayeu.context import BotContext, BspuContext
 from bspu_profcom_bot_hayeu.db import AnswerTemplate, Department, Question
 from bspu_profcom_bot_hayeu.models import Keyboard
-from bspu_profcom_bot_hayeu.services import messaging, messaging_helpers
+from bspu_profcom_bot_hayeu.services import date_and_time, messaging, messaging_helpers
 
 cr = CallbackRegistry()
 
@@ -79,7 +78,7 @@ async def send_formatted_answer(question: Question, answer: str, context: BspuCo
         "department_name": messaging_helpers.assert_not_none(
             await Department.pull(question.department_id)
         ).name,
-        "answered_date": str(question.answered_date or datetime.now()),
+        "answered_date": date_and_time.format_date(question.answered_date or date_and_time.now()),
         "message": answer,
     }
 
@@ -247,7 +246,7 @@ async def select_new_question_and_show_menu(update: Update, context: BspuContext
 
     context.bot_data.reserved_questions[context.chat_data.user.id] = (
         question.id,
-        datetime.now(),
+        date_and_time.now(),
     )
 
     await show_question_answering_menu(question, update, context)
