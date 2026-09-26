@@ -258,6 +258,9 @@ class Admin(DbModel):
         new_self = dataclasses.replace(self, in_db=False)
         return new_self
 
+    async def update(self: Admin, **kwargs) -> Admin:
+        return await super().default_update(self, constants.AdminTable, **kwargs)
+
     async def _update_flags(self):
         if self.in_db:
             async with aiosqlite.connect(db) as conn:

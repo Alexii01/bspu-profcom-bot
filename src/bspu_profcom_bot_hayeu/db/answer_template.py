@@ -113,6 +113,9 @@ class AnswerTemplate(DbModel):
 
         return new_self
 
+    async def update(self: Self, **kwargs) -> AnswerTemplate:
+        return await super().default_update(self, constants.AnswerTemplatesTable, **kwargs)
+
     async def delete(self: Self) -> AnswerTemplate:
         if not self.in_db:
             return self

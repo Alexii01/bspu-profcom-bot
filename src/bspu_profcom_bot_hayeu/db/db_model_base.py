@@ -1,8 +1,11 @@
+import dataclasses
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from typing import Any
 
-from aiosqlite import Row
+from aiosqlite import Row, connect
+
+from bspu_profcom_bot_hayeu.db.database import db
 
 
 class DbModel(ABC):
@@ -28,6 +31,29 @@ class DbModel(ABC):
     @staticmethod
     @abstractmethod
     async def pull(id) -> Any | None: ...
+
+    @abstractmethod
+    async def update(**kwargs) -> Any: ...
+
+    @staticmethod
+    async def default_update(obj: object, table: str, **kwargs):
+        assert dataclasses.is_dataclass(obj)
+        assert hasattr(obj, "id")
+        assert hasattr(obj, "in_db")
+
+        new_obj = dataclasses.replace(obj, **kwargs)  # type: ignore
+
+        if obj.in_db:
+            async with connect(db) as conn:
+                await conn.execute(
+                    f"UPDATE {table} SET"
+                    + " ".join([f"{key}=:{key}" for key in kwargs])
+                    + "WHERE id=:id",
+                    kwargs | {"id": str(obj.id)},
+                )
+                await conn.commit()
+
+        return new_obj
 
     @abstractmethod
     async def delete(self): ...

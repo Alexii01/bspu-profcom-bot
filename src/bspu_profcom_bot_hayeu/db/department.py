@@ -142,6 +142,9 @@ class Department(DbModel):
 
         return new_self
 
+    async def update(self: Self, **kwargs) -> Department:
+        return await super().default_update(self, constants.DepartmentsTable, **kwargs)
+
     async def set_plan_removal(self: Self, val: bool) -> Department:
         if self.plan_removal == val:
             return self

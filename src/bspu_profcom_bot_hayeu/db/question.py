@@ -230,8 +230,10 @@ class Question(DbModel):
             async with aiosqlite.connect(db) as conn:
                 await conn.execute(
                     f"UPDATE {constants.QuestionsTable} SET"
-                    "answered_by=:answered_by answered_date=:answered_date",
+                    "answered_by=:answered_by answered_date=:answered_date"
+                    "WHERE id=:id",
                     {
+                        "id": str(self.id),
                         "answered_by": self.answered_by,
                         "answered_date": new_self.answered_date.isoformat(),
                     },
@@ -239,6 +241,9 @@ class Question(DbModel):
                 await conn.commit()
 
         return new_self
+
+    async def update(self: Self, **kwargs) -> Question:
+        return await super().default_update(self, constants.QuestionsTable, **kwargs)
 
     async def delete(self: Self) -> Question:
         if self.in_db:
