@@ -19,7 +19,7 @@ from bspu_profcom_bot_hayeu.callbacks.answering_questions import (
 from bspu_profcom_bot_hayeu.context import BspuContext, ChatContext
 from bspu_profcom_bot_hayeu.db import Admin
 from bspu_profcom_bot_hayeu.models import Keyboard
-from bspu_profcom_bot_hayeu.services import date_and_time
+from bspu_profcom_bot_hayeu.services import date_and_time, messaging_mini
 
 
 def assert_not_none[T](v: T | None) -> T:
@@ -77,25 +77,9 @@ def log_one_time_keyboard(
     if not buttons:
         buttons = context.bot_data.buttons
 
-    return mini_log_one_time_keyboard(context.chat_data, keyboard, buttons, inline_button_params)
-
-
-# TODO: Move to a separate file
-def mini_log_one_time_keyboard(
-    chat_data: ChatContext,
-    keyboard: Keyboard,
-    buttons: dict[str, str],
-    inline_button_params: dict[str, dict[str, Any]] | None = None,
-) -> InlineKeyboardMarkup | ReplyKeyboardMarkup:
-
-    chat_data.apply_after_update["last_keyboard_type"] = keyboard.type
-
-    if keyboard.type == "reply":
-        return keyboard(buttons)  # type: ignore
-    else:
-        [markup, representation] = keyboard(buttons, inline_button_params)  # type: ignore
-        chat_data.apply_after_update["token_store"] = representation
-        return markup
+    return messaging_mini.log_one_time_keyboard(
+        context.chat_data, keyboard, buttons, inline_button_params
+    )
 
 
 def set_kwargs_defaults(

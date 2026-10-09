@@ -62,6 +62,19 @@ async def enter_admin_password(update: Update, context: BspuContext):
     await messaging.update_last_or_send_msg(update, context, "admin_login")
 
 
+def gen_admin_keyboard(context: BspuContext) -> Keyboard:
+    optional_buttons: dict[str, Callback] = {}
+
+    if context.chat_data.user.flags & constants.AdminFlags.IS_SUPER:
+        optional_buttons.update(context.bot_data.keyboards["optional_settings_su"].buttons)
+    if context.chat_data.user.flags & constants.AdminFlags.IS_MAINTAINER:
+        optional_buttons.update(context.bot_data.keyboards["optional_settings_maintainer"].buttons)
+
+    return Keyboard(
+        "inline", dict(context.bot_data.keyboards["admin_menu"].buttons) | optional_buttons
+    )
+
+
 async def _main_menu(update: Update, context: BspuContext, text_alias: str):
     if TYPE_CHECKING:
         assert context.chat_data is not None
@@ -70,20 +83,7 @@ async def _main_menu(update: Update, context: BspuContext, text_alias: str):
         await return_to_main_menu(update, context)
         return
 
-    # TODO: <-- Refactor this out into a separate gen_admin_keyboard(context) -> Keyboard
-    optional_buttons: dict[str, Callback] = {}
-
-    if context.chat_data.user.flags & constants.AdminFlags.IS_SUPER:
-        optional_buttons.update(context.bot_data.keyboards["optional_settings_su"].buttons)
-    if context.chat_data.user.flags & constants.AdminFlags.IS_MAINTAINER:
-        optional_buttons.update(context.bot_data.keyboards["optional_settings_maintainer"].buttons)
-
-    kbd = Keyboard(
-        "inline", dict(context.bot_data.keyboards["admin_menu"].buttons) | optional_buttons
-    )
-    # -->
-
-    markup = messaging_helpers.log_one_time_keyboard(context, kbd)
+    markup = messaging_helpers.log_one_time_keyboard(context, gen_admin_keyboard())
 
     await messaging.update_last_or_send_msg(update, context, text_alias, reply_markup=markup)
 
@@ -202,21 +202,23 @@ async def start_representing_dept(dept: Department, update: Update, context: Bsp
     )
 
 
+async def get_active_dept_name(context: BspuContext) -> str:
+    if context.chat_data.representing_department:
+        if context.chat_data.representing_department == "all":
+            return context.bot_data.texts["repr_all_departments"]()
+        else:
+            dept = await Department.pull(UUID(context.chat_data.representing_department))
+            return dept.name if dept else context.bot_data.texts["dept_not_selected"]()
+    else:
+        return context.bot_data.texts["dept_not_selected"]()
+
+
 @cr.register("select_dept_to_represent")
 async def select_dept_to_represent(update: Update, context: BspuContext):
     if TYPE_CHECKING:
         assert context.chat_data is not None
 
-    repr_dept_name: str = ""
-
-    # TODO: <-- Refactor out into a function get_active_dept_name(ctx) -> str
-    if context.chat_data.representing_department:
-        if context.chat_data.representing_department == "all":
-            repr_dept_name = context.bot_data.texts["repr_all_departments"]()
-        else:
-            dept = await Department.pull(UUID(context.chat_data.representing_department))
-            repr_dept_name = dept.name if dept else context.bot_data.texts["dept_not_selected"]()
-    # -->
+    repr_dept_name: str = await get_active_dept_name(context)
 
     msg_text = context.bot_data.texts["admin_select_dept_to_represent"]
     await common.display_departments_selector_keyboard(

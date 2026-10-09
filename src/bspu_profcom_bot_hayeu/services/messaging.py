@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from telegram import (
     Bot,
@@ -20,6 +20,20 @@ from .messaging_helpers import (
 )
 
 
+async def _delete_last_messages(update: Update, context: BspuContext, kwargs: dict):
+    kwargs.setdefault("text", context.chat_data.last_messages[-1].text_html_urled)
+    kwargs.setdefault("parse_mode", ParseMode.HTML)
+    await delete_all_messages(update, context)
+
+
+async def _edit_last_msg(context: BspuContext, args: tuple, kwargs: dict[str, Any]):
+    msg = await context.chat_data.last_messages[-1].edit_text(*args, **kwargs)
+    assert isinstance(msg, Message)
+
+    apply_context_update(context)
+    context.chat_data.last_messages[-1] = msg
+
+
 async def update_last_msg(
     update: Update,
     context: BspuContext,
@@ -39,22 +53,11 @@ async def update_last_msg(
     if context.chat_data.last_keyboard_type == "reply" or isinstance(
         kwargs.get("reply_markup", None), ReplyKeyboardMarkup
     ):
-        # TODO: <-- Extract into a function _delete_last_messages
-        kwargs.setdefault("text", context.chat_data.last_messages[-1].text_html_urled)
-        kwargs.setdefault("parse_mode", ParseMode.HTML)
-        await delete_all_messages(update, context)
-        # -->
-
+        await _delete_last_messages(update, context, set_kwargs_defaults)
         await send_msg(update, context, text_alias, keyboard_alias, *args, **kwargs)
 
     else:
-        # TODO: <-- Extract into a function _edit_last_msg
-        msg = await context.chat_data.last_messages[-1].edit_text(*args, **kwargs)
-        assert isinstance(msg, Message)
-
-        apply_context_update(context)
-        context.chat_data.last_messages[-1] = msg
-        # -->
+        await _edit_last_msg(context, args, kwargs)
 
 
 async def send_msg(

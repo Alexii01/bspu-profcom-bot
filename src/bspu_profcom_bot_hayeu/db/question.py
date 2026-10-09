@@ -151,11 +151,6 @@ class Question(DbModel):
             )
             return Question.from_row(await cursor.fetchone())
 
-    # Callable[
-    #         [T, Update, BspuContext],
-    #         Coroutine[Any, Any, None],
-    #     ],
-
     @staticmethod
     async def _skip_reserved_questions(
         avoid_ids: set[UUID] | None,
