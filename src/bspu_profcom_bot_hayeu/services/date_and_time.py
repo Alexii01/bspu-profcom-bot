@@ -10,4 +10,4 @@ def now() -> datetime:
 
 def format_date(dt: datetime) -> str:
     """Returns a standard display string for dates"""
-    return dt.strftime("%Y-%m-$d")
+    return dt.strftime("%Y-%m-%d")

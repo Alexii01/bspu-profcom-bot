@@ -90,6 +90,8 @@ async def send_formatted_answer(question: Question, answer: str, context: BspuCo
 
     await question.answer(context.chat_data.user.user_id, now)
 
+    await question.delete()
+
 
 async def answer_question(question: Question, answer: str, update: Update, context: BspuContext):
     context.pop_reserved_question()
@@ -116,7 +118,7 @@ async def pls_verify_answer(
             "inline",
             {
                 "continue": partial(answer_question, question, answer),
-                "go_back": context.bot_data.callbacks["select_new_question_and_show_menu"],
+                "go_back": select_new_question_and_show_menu,
             },
         ),
     )

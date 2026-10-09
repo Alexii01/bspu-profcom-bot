@@ -1,5 +1,4 @@
 from collections.abc import Callable, Coroutine, Iterable
-from datetime import datetime
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
@@ -20,6 +19,7 @@ from bspu_profcom_bot_hayeu.callbacks.answering_questions import (
 from bspu_profcom_bot_hayeu.context import BspuContext, ChatContext
 from bspu_profcom_bot_hayeu.db import Admin
 from bspu_profcom_bot_hayeu.models import Keyboard
+from bspu_profcom_bot_hayeu.services import date_and_time
 
 
 def assert_not_none[T](v: T | None) -> T:
@@ -141,7 +141,9 @@ async def clear_outdated_reserved_questions(context: BspuContext):
         return
 
     for admin_id, [_, reserved_date] in context.bot_data.reserved_questions.items():
-        if (reserved_date - datetime.now()).total_seconds() / 60.0 > constants.MAX_LEASE_MINUTES:  # noqa: DTZ005
+        if (
+            reserved_date - date_and_time.now()
+        ).total_seconds() / 60.0 > constants.MAX_LEASE_MINUTES:
             admin = assert_not_none(await Admin.pull(admin_id))
             assert admin.user_id is not None
 

@@ -229,12 +229,12 @@ class Question(DbModel):
         if self.in_db:
             async with aiosqlite.connect(db) as conn:
                 await conn.execute(
-                    f"UPDATE {constants.QuestionsTable} SET"
-                    "answered_by=:answered_by answered_date=:answered_date"
+                    f"UPDATE {constants.QuestionsTable} SET "
+                    "answered_by=:answered_by, answered_date=:answered_date "
                     "WHERE id=:id",
                     {
-                        "id": str(self.id),
-                        "answered_by": self.answered_by,
+                        "id": str(new_self.id),
+                        "answered_by": new_self.answered_by,
                         "answered_date": new_self.answered_date.isoformat(),
                     },
                 )

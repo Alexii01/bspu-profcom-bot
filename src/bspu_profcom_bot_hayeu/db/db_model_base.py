@@ -5,7 +5,7 @@ from typing import Any
 
 from aiosqlite import Row, connect
 
-from bspu_profcom_bot_hayeu.db.database import db
+from bspu_profcom_bot_hayeu.db.connect import database as db
 
 
 class DbModel(ABC):
@@ -40,6 +40,8 @@ class DbModel(ABC):
         assert dataclasses.is_dataclass(obj)
         assert hasattr(obj, "id")
         assert hasattr(obj, "in_db")
+        for key in kwargs:
+            assert hasattr(obj, key)
 
         new_obj = dataclasses.replace(obj, **kwargs)  # type: ignore
 
