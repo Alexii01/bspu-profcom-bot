@@ -13,7 +13,7 @@ from telegram.ext import Application
 from bspu_profcom_bot_hayeu import constants
 from bspu_profcom_bot_hayeu.callback import Callback
 from bspu_profcom_bot_hayeu.callbacks import error as error_views
-from bspu_profcom_bot_hayeu.callbacks.answering_questions import (
+from bspu_profcom_bot_hayeu.callbacks.admin_menu.answering_questions import (
     force_admin_out_of_answering_question,
 )
 from bspu_profcom_bot_hayeu.context import BspuContext, ChatContext
