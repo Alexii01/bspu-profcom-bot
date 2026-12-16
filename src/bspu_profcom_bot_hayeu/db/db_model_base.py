@@ -49,7 +49,7 @@ class DbModel(ABC):
             async with connect(db) as conn:
                 await conn.execute(
                     f"UPDATE {table} SET"
-                    + " ".join([f"{key}=:{key}" for key in kwargs])
+                    + " ,".join([f"{key}=:{key}" for key in kwargs])
                     + "WHERE id=:id",
                     kwargs | {"id": str(obj.id)},
                 )

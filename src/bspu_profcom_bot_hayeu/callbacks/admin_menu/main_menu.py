@@ -42,7 +42,7 @@ async def process_password(update: Update, context: BspuContext):
     admin = await Admin.unauthorised_with_passwd(update.message.text)
 
     if admin:
-        admin = await admin.set_user_id(update.effective_user.id)
+        admin = await admin.update_user_id(update.effective_user.id)
         context.chat_data.user = admin
         await admin_first_login(update, context)
     else:
@@ -139,7 +139,7 @@ async def process_admin_name(update: Update, context: BspuContext):
         pass
     # -->
 
-    context.chat_data.user = await context.chat_data.user.rename(new_name)
+    context.chat_data.user = await context.chat_data.user.update_name(new_name)
 
     msg_text = context.bot_data.texts["confirm_admin_rename"]
     await common.pop_up(

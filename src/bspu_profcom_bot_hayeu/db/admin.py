@@ -213,7 +213,7 @@ class Admin(DbModel):
 
             return [row[0] for row in (await cursor.fetchall())]
 
-    async def set_user_id(self, user_id: int) -> Admin:
+    async def update_user_id(self, user_id: int) -> Admin:
         if self.user_id or not self.in_db:
             return self
 
@@ -231,7 +231,7 @@ class Admin(DbModel):
         new_self = dataclasses.replace(self, user_id=user_id)
         return new_self
 
-    async def rename(self, name: str) -> Admin:
+    async def update_name(self, name: str) -> Admin:
         """Update admin's name in db"""
         if self.in_db:
             async with aiosqlite.connect(db) as conn:

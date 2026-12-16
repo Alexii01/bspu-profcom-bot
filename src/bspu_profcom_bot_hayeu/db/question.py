@@ -2,14 +2,15 @@ import dataclasses
 from collections.abc import Callable, Coroutine, Iterable
 from datetime import datetime
 from functools import partial
-from typing import TYPE_CHECKING, Any, Self
+from typing import Any, Self
 from uuid import UUID, uuid4
 
 import aiosqlite
 
 from bspu_profcom_bot_hayeu import constants
 from bspu_profcom_bot_hayeu.db.connect import database as db
-from bspu_profcom_bot_hayeu.db.db_model_base import DbModel
+
+# from bspu_profcom_bot_hayeu.db.db_model_base import DbModel
 
 
 def _optional(value, fn):
@@ -17,7 +18,7 @@ def _optional(value, fn):
 
 
 @dataclasses.dataclass(frozen=True)
-class Question(DbModel):
+class Question:
     id: UUID
     user_id: int
     department_id: UUID
@@ -79,6 +80,7 @@ class Question(DbModel):
 
     @staticmethod
     async def new(
+        conn: aiosqlite.Connection,
         user_id: int,
         department_id: UUID,
         asked_date: datetime,
@@ -185,56 +187,17 @@ class Question(DbModel):
             )
             await conn.commit()
 
-    async def insert(question: Self) -> Question:
+    async def insert(conn: aiosqlite.Connection | None, question: Self) -> Question:
         """Insert question into database"""
         if not question.in_db:
-            async with aiosqlite.connect(db) as conn:
-                await conn.execute(
-                    f"""
-                        INSERT INTO {constants.QuestionsTable} VALUES
-                        (:id, :user_id, :department_id, :asked_date,
-                        :answered_by, :answered_date, :message)
-                    """,
-                    Question.to_row(question),
-                )
-                await conn.commit()
-            new_self = dataclasses.replace(question, in_db=True)
-        return new_self
+            await conn.execute(
+                f"INSERT INTO {constants.QuestionsTable} VALUES"
+                " (:id, :user_id, :department_id, :asked_date,"
+                " :answered_by, :answered_date, :message)",
+                Question.to_row(question),
+            )
 
-    async def redirect(self: Self, dept: UUID) -> Question:
-        if self.in_db:
-            async with aiosqlite.connect(db) as conn:
-                await conn.execute(
-                    f"UPDATE {constants.QuestionsTable} SET department_id=:dept WHERE id=:id",
-                    {
-                        "dept": str(dept),
-                        "id": str(self.id),
-                    },
-                )
-                await conn.commit()
-        new_self = dataclasses.replace(self, department_id=dept)
-        return new_self
-
-    async def answer(self: Self, answered_by: int, answered_date: datetime):
-        new_self = dataclasses.replace(self, answered_by=answered_by, answered_date=answered_date)
-
-        if TYPE_CHECKING:
-            assert new_self.answered_date is not None
-
-        if self.in_db:
-            async with aiosqlite.connect(db) as conn:
-                await conn.execute(
-                    f"UPDATE {constants.QuestionsTable} SET "
-                    "answered_by=:answered_by, answered_date=:answered_date "
-                    "WHERE id=:id",
-                    {
-                        "id": str(new_self.id),
-                        "answered_by": new_self.answered_by,
-                        "answered_date": new_self.answered_date.isoformat(),
-                    },
-                )
-                await conn.commit()
-
+        new_self = dataclasses.replace(question, in_db=True)
         return new_self
 
     async def update(self: Self, **kwargs) -> Question:
